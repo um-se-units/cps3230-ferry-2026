@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fliegu Ferries: find a sailing (kiosk)</title>
+<link rel="stylesheet" href="styles.css">
+<!-- The search page the terminal kiosks run. It searches as index.html does. -->
+</head>
+<body>
+<header>
+    <h1>Fliegu Ferries</h1>
+    <p>Crossings between &#x010A;irkewwa and M&#x0121;arr</p>
+</header>
+
+<main>
+    <section>
+        <h2>Find a sailing</h2>
+        <form>
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+                <label>Date of travel
+                    <input type="date" required>
+                </label>
+                <label>Leaving from
+                    <select>
+                        <option value="CIRKEWWA">&#x010A;irkewwa</option>
+                        <option value="MGARR">M&#x0121;arr</option>
+                    </select>
+                </label>
+                <div>
+                    <button type="submit">Search</button>
+                </div>
+            </div>
+        </form>
+        <p role="alert" style="color: #8a1c1c;"></p>
+    </section>
+
+    <section>
+        <h2>Sailings</h2>
+        <p role="status" style="color: #4a5765;">Choose a date and search.</p>
+        <table>
+            <caption style="color: #4a5765;">Sailings found, earliest first</caption>
+            <thead>
+            <tr>
+                <th scope="col">Departs</th>
+                <th scope="col">Route</th>
+                <th scope="col">Passenger places left</th>
+                <th scope="col">Vehicle places left</th>
+                <th scope="col">Book</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+(function () {
+    "use strict";
+
+    var SHOW_AFTER_MILLISECONDS = 1500;
+
+    var form = document.querySelector("form");
+    var date = form.querySelector("input");
+    var from = form.querySelector("select");
+    var errors = document.querySelector("p[role='alert']");
+    var summary = document.querySelector("p[role='status']");
+    var rows = document.querySelector("tbody");
+
+    date.value = new Date().toISOString().slice(0, 10);
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        errors.textContent = "";
+        summary.textContent = "Searching.";
+        while (rows.firstChild) {
+            rows.removeChild(rows.firstChild);
+        }
+        var url = "/api/sailings?date=" + encodeURIComponent(date.value)
+            + "&from=" + encodeURIComponent(from.value);
+        fetch(url, { headers: { Accept: "application/json" } })
+            .then(function (response) {
+                return response.json()
+                    .catch(function () { return null; })
+                    .then(function (body) { return { ok: response.ok, body: body }; });
+            })
+            .then(function (answer) {
+                setTimeout(function () { show(answer); }, SHOW_AFTER_MILLISECONDS);
+            });
+    });
+
+    function show(answer) {
+        if (!answer.ok) {
+            errors.textContent = answer.body && answer.body.errors
+                ? answer.body.errors.join(" ") : "Something went wrong.";
+            summary.textContent = "No sailings were found.";
+            return;
+        }
+        answer.body.forEach(function (sailing) {
+            rows.appendChild(row(sailing));
+        });
+        summary.textContent = answer.body.length + " sailings found.";
+    }
+
+    function row(sailing) {
+        var tr = document.createElement("tr");
+        [sailing.departsAt.replace("T", " ").slice(0, 16), sailing.fromName + " to " + sailing.toName,
+            sailing.passengerPlacesLeft, sailing.vehiclePlacesLeft].forEach(function (value) {
+            var td = document.createElement("td");
+            td.textContent = String(value);
+            tr.appendChild(td);
+        });
+        var action = document.createElement("td");
+        if (sailing.full) {
+            action.textContent = "Full";
+        } else {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "Book";
+            button.addEventListener("click", function () {
+                window.location.href = "book.html?sailing=" + encodeURIComponent(sailing.id);
+            });
+            action.appendChild(button);
+        }
+        tr.appendChild(action);
+        return tr;
+    }
+}());
+</script>
+</body>
+</html>

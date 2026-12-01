@@ -1,0 +1,55 @@
+# A pipeline for your own copy of the Fliegu Ferries booking service.
+#
+# Copy this file to .github/workflows/ci.yml in your own repository, commit it
+# and push. From then on GitHub runs it on every push: it starts a computer of
+# its own, a "runner", fetches your commit, builds it and runs every test you
+# have, the browser tests included. practicals/week-09.md goes through it.
+
+name: CI
+
+on:
+  push:
+  workflow_dispatch:      # adds a "Run workflow" button on the Actions page
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # The runner has Chrome on it already, and no screen. Your browser tests
+      # start Chrome without a window, and Selenium Manager fetches the driver
+      # that matches the runner's Chrome, as it did on your computer.
+      - name: Build, and run the unit, integration and browser tests
+        run: mvn -B -ntp verify -Pintegration
+
+      # The runner is thrown away when the job ends. Whatever you will want to
+      # look at afterwards has to be kept as an artifact of the run.
+      - name: Keep the test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: ignore
+
+      - name: Keep the screenshots of the browser tests that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: target/screenshots/
+          if-no-files-found: ignore

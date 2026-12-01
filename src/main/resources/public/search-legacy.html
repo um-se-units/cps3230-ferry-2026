@@ -16,29 +16,29 @@
 <main>
     <section>
         <h2>Find a sailing</h2>
-        <form>
+        <form id="search-form" data-testid="search-form">
             <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
                 <label>Date of travel
-                    <input type="date" required>
+                    <input type="date" id="search-date" data-testid="search-date" required>
                 </label>
                 <label>Leaving from
-                    <select>
+                    <select id="search-from" data-testid="search-from">
                         <option value="CIRKEWWA">&#x010A;irkewwa</option>
                         <option value="MGARR">M&#x0121;arr</option>
                     </select>
                 </label>
                 <div>
-                    <button type="submit">Search</button>
+                    <button type="submit" id="search-button" data-testid="search-button">Search</button>
                 </div>
             </div>
         </form>
-        <p role="alert" style="color: #8a1c1c;"></p>
+        <p role="alert" style="color: #8a1c1c;" id="search-errors" data-testid="search-errors"></p>
     </section>
 
     <section>
         <h2>Sailings</h2>
-        <p role="status" style="color: #4a5765;">Choose a date and search.</p>
-        <table>
+        <p role="status" style="color: #4a5765;" id="results-summary" data-testid="results-summary">Choose a date and search.</p>
+        <table id="results-table" data-testid="results-table">
             <caption style="color: #4a5765;">Sailings found, earliest first</caption>
             <thead>
             <tr>
@@ -49,7 +49,7 @@
                 <th scope="col">Book</th>
             </tr>
             </thead>
-            <tbody></tbody>
+            <tbody id="results-body" data-testid="results-body"></tbody>
         </table>
     </section>
 </main>
@@ -104,18 +104,26 @@
 
     function row(sailing) {
         var tr = document.createElement("tr");
+        tr.setAttribute("data-testid", "result-row");
+        tr.setAttribute("data-sailing-id", sailing.id);
         [sailing.departsAt.replace("T", " ").slice(0, 16), sailing.fromName + " to " + sailing.toName,
-            sailing.passengerPlacesLeft, sailing.vehiclePlacesLeft].forEach(function (value) {
+            sailing.passengerPlacesLeft, sailing.vehiclePlacesLeft].forEach(function (value, index) {
             var td = document.createElement("td");
+            td.setAttribute("data-testid", ["row-departs", "row-route", "row-passenger-places",
+                "row-vehicle-places"][index]);
             td.textContent = String(value);
             tr.appendChild(td);
         });
         var action = document.createElement("td");
         if (sailing.full) {
-            action.textContent = "Full";
+            var full = document.createElement("span");
+            full.setAttribute("data-testid", "row-full");
+            full.textContent = "Full";
+            action.appendChild(full);
         } else {
             var button = document.createElement("button");
             button.type = "button";
+            button.setAttribute("data-testid", "row-book-button");
             button.textContent = "Book";
             button.addEventListener("click", function () {
                 window.location.href = "book.html?sailing=" + encodeURIComponent(sailing.id);
